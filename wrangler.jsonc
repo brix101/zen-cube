@@ -1,0 +1,10 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "zen-cube",
+  "compatibility_date": "2026-12-01",
+  // Static site only, no Worker code. Unknown paths such as /guide load the app, which picks the page.
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  }
+}
