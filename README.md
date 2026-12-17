@@ -42,11 +42,13 @@ Then open http://localhost:3000.
 | `pnpm typecheck` | Checks the types |
 | `pnpm build` | Builds the site into `dist` |
 | `pnpm preview` | Serves the built site |
-| `pnpm run deploy` | Builds and deploys to Cloudflare |
+| `pnpm run deploy` | Builds and deploys to Cloudflare by hand |
 
 ## Deploy
 
-The site is hosted as static files on Cloudflare Workers, set up in `wrangler.jsonc`. Log in once, then deploy:
+The site is hosted as static files on Cloudflare Workers, set up in `wrangler.jsonc`. Every push to `main` builds and deploys it automatically.
+
+To deploy by hand instead, log in once and run the deploy command:
 
 ```bash
 pnpm exec wrangler login
