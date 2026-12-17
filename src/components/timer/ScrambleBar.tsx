@@ -47,9 +47,6 @@ export function ScrambleBar() {
           </span>
         ))}
       </p>
-      <p className="text-center text-sm text-balance text-muted-foreground">
-        Start solved. Keep the white center on top and the green center in front
-      </p>
       <div className="flex flex-wrap justify-center gap-1 text-muted-foreground">
         <Button variant="ghost" size="sm" className="pointer-coarse:h-10" onClick={copyScramble}>
           <CopyIcon /> Copy
