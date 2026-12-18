@@ -3,6 +3,7 @@ import { toast } from 'sonner'
 import { MoveGuideDialog } from '@/components/cube/MoveGuideDialog'
 import { Button } from '@/components/ui/button'
 import { useCubeStore } from '@/stores/useCubeStore'
+import { regenerateScrambleWithUndo } from './regenerateScrambleWithUndo'
 
 const MOVES_PER_GROUP = 5
 
@@ -17,7 +18,6 @@ function groupScrambleMoves(scramble: string): string[][] {
 /** The current scramble in groups of five moves, always two lines so the timer never shifts. With copy, regenerate and move guide buttons. */
 export function ScrambleBar() {
   const scramble = useCubeStore((state) => state.scramble)
-  const regenerateScramble = useCubeStore((state) => state.regenerateScramble)
   const isBetweenSolves = useCubeStore(
     ({ timerStatus }) => timerStatus === 'IDLE' || timerStatus === 'STOPPED',
   )
@@ -56,7 +56,7 @@ export function ScrambleBar() {
           size="sm"
           className="pointer-coarse:h-10"
           disabled={!isBetweenSolves}
-          onClick={regenerateScramble}
+          onClick={regenerateScrambleWithUndo}
         >
           <RefreshCwIcon /> New scramble
         </Button>

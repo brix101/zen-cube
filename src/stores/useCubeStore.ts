@@ -6,6 +6,7 @@ import type {
   Solve,
   TimerStatus,
 } from '@/lib/repository/types'
+import { parseScrambleMoves } from '@/lib/cubeEngine'
 import { generateCubeScramble } from '@/lib/scrambler'
 import { useSettingsStore } from './useSettingsStore'
 
@@ -23,6 +24,8 @@ interface CubeStore {
 
   setTimerStatus: (status: TimerStatus) => void
   regenerateScramble: () => void
+  /** Puts back an earlier scramble, as the undo after New scramble. Only between solves. */
+  restoreScramble: (scramble: string) => void
 
   /** Loads sessions and the last used one's solves. Creates a first session when there are none. */
   loadSessions: () => Promise<void>
@@ -46,6 +49,27 @@ interface CubeStore {
   importSolveData: (json: string) => Promise<void>
 }
 
+/** Saves the scramble so a refresh shows the same one, and returns it. */
+const rememberScramble = (scramble: string) => {
+  useSettingsStore.getState().updateSettings({ currentScramble: scramble })
+  return scramble
+}
+
+const isValidScramble = (scramble: string | null): scramble is string => {
+  if (!scramble) return false
+  try {
+    return parseScrambleMoves(scramble).length > 0
+  } catch {
+    return false
+  }
+}
+
+/** The scramble from before a refresh, or a new one if there is none or it is damaged. */
+const startingScramble = () => {
+  const saved = useSettingsStore.getState().currentScramble
+  return rememberScramble(isValidScramble(saved) ? saved : generateCubeScramble())
+}
+
 const newSession = (name: string): Session => {
   const now = new Date().toISOString()
   return {
@@ -64,11 +88,17 @@ export function createCubeStore(repository: CubeRepository) {
     sessions: [],
     activeSessionId: null,
     solves: [],
-    scramble: generateCubeScramble(),
+    scramble: startingScramble(),
     timerStatus: 'IDLE',
 
     setTimerStatus: (timerStatus) => set({ timerStatus }),
-    regenerateScramble: () => set({ scramble: generateCubeScramble() }),
+    regenerateScramble: () =>
+      set({ scramble: rememberScramble(generateCubeScramble()) }),
+    restoreScramble: (scramble) => {
+      const { timerStatus } = get()
+      if (timerStatus !== 'IDLE' && timerStatus !== 'STOPPED') return
+      if (isValidScramble(scramble)) set({ scramble: rememberScramble(scramble) })
+    },
 
     loadSessions: async () => {
       let sessions = await repository.getSessions()
@@ -142,7 +172,7 @@ export function createCubeStore(repository: CubeRepository) {
       // Show it before saving, so the time stays on screen even if storage is full.
       set((state) => ({
         solves: [...state.solves, solve],
-        scramble: generateCubeScramble(),
+        scramble: rememberScramble(generateCubeScramble()),
       }))
       await repository.addSolve(solve)
     },

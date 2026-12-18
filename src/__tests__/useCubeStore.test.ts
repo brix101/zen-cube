@@ -1,6 +1,7 @@
 import { beforeEach, expect, it } from 'vitest'
 import { LocalStorageCubeRepository } from '@/lib/repository/localStorageRepo'
 import { createCubeStore } from '@/stores/useCubeStore'
+import { useSettingsStore } from '@/stores/useSettingsStore'
 
 const makeStore = () => {
   const data = new Map<string, string>()
@@ -64,4 +65,35 @@ it('replaces the last session when it is deleted', async () => {
   await store.getState().deleteSession(id)
   expect(store.getState().sessions).toHaveLength(1)
   expect(store.getState().activeSessionId).not.toBe(id)
+})
+
+it('keeps the scramble after a refresh until a solve or New scramble replaces it', async () => {
+  const { scramble } = store.getState()
+  expect(makeStore().getState().scramble).toBe(scramble)
+  await store.getState().addSolve({ timeMs: 1000, penalty: 'NONE' })
+  const afterSolve = store.getState().scramble
+  expect(afterSolve).not.toBe(scramble)
+  expect(makeStore().getState().scramble).toBe(afterSolve)
+  await store.getState().deleteSolve(store.getState().solves[0].id)
+  await store.getState().createSession('OH')
+  expect(store.getState().scramble).toBe(afterSolve)
+})
+
+it('starts with a new scramble when the saved one is damaged', () => {
+  useSettingsStore.getState().updateSettings({ currentScramble: 'R X2 nonsense' })
+  const { scramble } = makeStore().getState()
+  expect(scramble).not.toBe('R X2 nonsense')
+  expect(useSettingsStore.getState().currentScramble).toBe(scramble)
+})
+
+it('undoes New scramble only between solves', () => {
+  const { scramble } = store.getState()
+  store.getState().regenerateScramble()
+  store.getState().setTimerStatus('RUNNING')
+  store.getState().restoreScramble(scramble)
+  expect(store.getState().scramble).not.toBe(scramble)
+  store.getState().setTimerStatus('STOPPED')
+  store.getState().restoreScramble(scramble)
+  expect(store.getState().scramble).toBe(scramble)
+  expect(makeStore().getState().scramble).toBe(scramble)
 })

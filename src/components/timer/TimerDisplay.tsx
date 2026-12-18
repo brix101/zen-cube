@@ -10,6 +10,7 @@ import {
 } from '@/lib/wcaStats'
 import { useCubeStore } from '@/stores/useCubeStore'
 import { useSettingsStore } from '@/stores/useSettingsStore'
+import { useLeaveSolveWarning } from './useLeaveSolveWarning'
 import { useTimerInput } from './useTimerInput'
 
 const STATUS_COLOR_CLASS: Partial<Record<TimerStatus, string>> = {
@@ -64,6 +65,7 @@ export function TimerDisplay({ className }: { className?: string }) {
     (state) => state.isInspectionEnabled,
   )
   useTimerInput(timer, touchZoneRef)
+  useLeaveSolveWarning()
 
   useLayoutEffect(() => {
     const digits = digitsRef.current
