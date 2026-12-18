@@ -60,7 +60,7 @@ export function TimerDisplay({ className }: { className?: string }) {
   const touchZoneRef = useRef<HTMLElement>(null)
   const [timer] = useState(createTimerController)
   const status = useCubeStore((state) => state.timerStatus)
-  const lastSolve = useCubeStore((state) => state.solves.at(-1))
+  const previousSolve = useCubeStore((state) => state.solves.at(-1))
   const isInspectionEnabled = useSettingsStore(
     (state) => state.isInspectionEnabled,
   )
@@ -81,15 +81,12 @@ export function TimerDisplay({ className }: { className?: string }) {
     }
     if (status === 'RUNNING' || timer.inspectedMs() !== null) {
       drawFrame()
-    } else if (status === 'HOLDING' || status === 'READY') {
-      digits.textContent = formatSolveTime(0)
     } else {
-      digits.textContent = lastSolve
-        ? formatSolveWithPenalty(lastSolve)
-        : formatSolveTime(0)
+      // Between solves the clock waits at zero for the new scramble. The last result shows below it.
+      digits.textContent = formatSolveTime(0)
     }
     return () => cancelAnimationFrame(frame)
-  }, [status, lastSolve, timer])
+  }, [status, timer])
 
   const isResting = status === 'IDLE' || status === 'STOPPED'
 
@@ -128,9 +125,20 @@ export function TimerDisplay({ className }: { className?: string }) {
         )}
         {timerHint(status, isInspectionEnabled)}
       </p>
+      {/* Keeps its height while empty, so the clock never moves. */}
+      <p className="h-5 font-mono text-sm text-muted-foreground tabular-nums">
+        {isResting && previousSolve && (
+          <>
+            Previous{' '}
+            <span className="font-medium text-foreground">
+              {formatSolveWithPenalty(previousSolve)}
+            </span>
+          </>
+        )}
+      </p>
       <span role="status" className="sr-only">
-        {status === 'STOPPED' && lastSolve
-          ? `Solve time ${formatSolveWithPenalty(lastSolve)}`
+        {status === 'STOPPED' && previousSolve
+          ? `Solve time ${formatSolveWithPenalty(previousSolve)}`
           : ''}
       </span>
     </section>
